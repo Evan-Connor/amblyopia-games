@@ -1,0 +1,25 @@
+Gameplay Loop
+- procedurally generated shapes in a grid (n by m)
+  - shapes are composed of i slices with j unique slices
+  - size of grid constrained by difficulty and difficulty
+- one shape is chosen as target shape and displayed outside grid as such
+- clicking on correct shape awards point
+  - skip/hint on incorrect
+  - penalty based on how incorrect?
+  - timer adds challenge / points based on speed of answer?
+
+
+Initial Architecture Thoughts (based on Pong)
+- wrapper function used to allow export (treat as global scope for game)
+  - constants set in 'global' scope here
+  - gameState object tracks everything about state
+- reset function: (TODO: unnecessary?)
+- startGame function: trigger reset() and game loop via hooks / direct invocation
+- Player input hook: (hardware) event listener (update gameState)
+- game loop hook: (game over) event listener -> use requestAnimationFrame
+  - draw partial polygon function: given # sides, radians, theta offset -> draw
+
+
+Updated Architecture (based on TicTacToe)
+- there is no dyanmic motion in this game -> no game loop required
+- make everything (click-based) event driven
