@@ -5,11 +5,15 @@ import { Star } from '../components/pattern_parts/Star';
 import { shuffle } from '../utils/shuffle';
 import shapes from '../assets/shapes.json';
 
+
+const correctSound = new Audio("/public/freesound_community-tada-fanfare-a-6313.mp3");
+const wrongSound = new Audio("/public/lost.mp3");
+
 const FindPatternGame = () => {
   const [targetShapeFound, setTargetShapeFound] = useState(false);
-  const [verson, setVersion] = useState(0);
+  const [version, setVersion] = useState(0);
   const [v_patterns, setPatterns] = useState(shuffle([...shapes.shapes, ...shapes.shapes]))
-  const [target, setTarget] = useState(Math.floor(Math.random() * v_patterns.length))
+  const [target, setTarget] = useState(Math.floor(Math.random() * shapes.shapes.length * 2))
   const [mistakesCount, setMistakesCount] = useState(0);
 
   const [looses, setLooses] = useState(0);
@@ -26,8 +30,8 @@ const FindPatternGame = () => {
 
 //   const totalShapes = rows * columns;
 
-  const correctSoundRef = useRef(null);
-  const wrongSoundRef = useRef(null);
+  const correctSoundRef = useRef(correctSound);
+  const wrongSoundRef = useRef(wrongSound);
 
   useEffect(() => {
     if (targetShapeFound) {
@@ -36,7 +40,7 @@ const FindPatternGame = () => {
         setMistakesCount(0);
         setWins(prev => prev + 1);
         setTimeout(() => {
-            setVersion(verson + 1);
+            setVersion(prev => prev + 1);
             //Make the game harder
             if (wins > looses && difficulty > 0.7) {
                 setDifficulty(prev=>prev - 0.3);
@@ -51,7 +55,7 @@ const FindPatternGame = () => {
             setPatterns(newPatterns)
             setTarget(Math.floor(Math.random() * newPatterns.length));
         }, 3500);
-        console.log("You found it!");
+
         correctSoundRef.current.currentTime = 0;
         correctSoundRef.current.play();
     }
@@ -66,6 +70,7 @@ const FindPatternGame = () => {
         setLooses(prev => prev + 1);
         wrongSoundRef.current.currentTime = 0;
         wrongSoundRef.current.play();
+        
         //TODO: make the game easyer
         if (wins < looses && difficulty <= 3 && v_patterns.length > 3){
             setDifficulty(prev=>prev + 0.3)
@@ -79,14 +84,7 @@ const FindPatternGame = () => {
   }, [mistakesCount])
 
 
-  useEffect(() => {
-    // correctSoundRef.current = new Audio("/public/freesound_community-086060_tadawav-85939.mp3");
-    correctSoundRef.current = new Audio("/public/freesound_community-tada-fanfare-a-6313.mp3");
-  }, []);
-
-  useEffect(() => {
-    wrongSoundRef.current = new Audio("/public/lost.mp3");
-  }, []);
+ 
 
 
 
@@ -103,10 +101,10 @@ const FindPatternGame = () => {
   return (
     <div 
         className='game-board'
-        key={verson}
+        key={version}
         style={{
             display: "grid",
-            gridTemplateColumns: `repeat(auto-fill, minmax(${(innerWidth * 0.90) / 10 * difficulty}px, 2fr))`
+            gridTemplateColumns: `repeat(auto-fill, minmax(${(windowWidth * 0.90) / 10 * difficulty}px, 2fr))`
         }}
     >
         <div className='task-holder'>
