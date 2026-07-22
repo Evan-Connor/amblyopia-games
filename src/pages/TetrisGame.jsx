@@ -19,7 +19,7 @@ const TetrisGame = () => {
 	originX: 0,
 	originY: 0,
 	rotation: 0,
-	pieceID: 0,
+	pieceID: "t", /* IDs can be: i, o, t, l, j, s, z */
     });
 
 
@@ -29,16 +29,34 @@ const TetrisGame = () => {
      *  [22][9] is bottom right
      */
     //Location is false if unoccupied
-    const [boardState, setBoardState] = useState(
+    const [boardState, setBoardState] = useRef(
 	Array.from({ length: boardHeight }, () => Array(boardWidth).fill(false))
     );
     /** Maintain an arraylist of lines (by index) that are on-screen
      *    and filled. This allows the useEffect hook to clear them and
      *    drop the remaining tiles accordingly
      */
-    //TODO: investigate if this should be useRef instead
     const [flagLinesCleared, setFlagLinesCleared] = useState([]);
 
+    const keysPressed = useRef({});
+
+    //Bind key handlers
+    useEffect(() => {
+	const handleKeyDown = (e) => {
+	    keysPressed[e.key] = true;
+	};
+	const handleKeyUp = (e) => {
+	    keysPressed[e.key] = false;
+	};
+
+	window.addEventListener("keydown", handleKeyDown);
+	window.addEventListener("keyup", handleKeyUp);
+
+	return () => {
+	    window.removeEventListener("keydown", handleKeyDown);
+	    window.removeEventListener("keyup", handleKeyUp);
+	};
+    }, []);
 
     //TODO: investigate possible race condition (add line while clearing)
     /* Handle Cleared Lines */
@@ -69,25 +87,37 @@ const TetrisGame = () => {
 	setFlagLinesCleared([]);
     }, [flagLinesCleared]);
 
-
-
-    //TODO: check loss condition
     useEffect(() => {
 	//(re)start main game loop on state change
 	if (!playing || gameOver) {return;}
 
-	const gravityInterval = setInterval(() => {
-	    /* Apply block gravity */
-
-	    /* Place landed blocks */
+	const applyUserInput = () => {
+	    const state = pieceState.current;
 	    
-	    /* Flag Cleared Lines */
-	}, gravityDelay);
-	
-	const update = () => {
-	    /* Apply User Input */
-	    //NOTE: restrict illigal rotations
+	    //TODO: add input delay for held actions
+	    if (state.keysPressed["ArrowLeft"]) {
+		state.originX = (state.originX !== 0) ?
+		    state.originX - 1 : 0;
+	    }
+	    if (state.keysPressed["ArrowRight"]) {
+		state.originX = (state.originX !== boardHeight - 1) ?
+		    state.originX + 1 : boardHeight;
+	    }
+	    if (state.keysPressed["ArrowDown"]) {}
+	    if (state.keysPressed["x"]) {}
+	    if (state.keysPressed["z"]) {}
+	    if (state.keysPressed["c"]) {}
 	};
+	
+	const applyGravity = () => {
+	    /* Apply block gravity */
+	    
+	    /* Place landed blocks */
+	    //If placement is invalid, lose game
+	    
+	    /* Flag cleared lines */
+	};
+
 
 	const draw = () => {
 	    /* Update Canvas */
@@ -97,7 +127,8 @@ const TetrisGame = () => {
 	    /* Self-Calling Animation Loop */
 	    if (!playing || gameOver) {return;}
 
-	    update();
+	    applyUserInput();
+	    applyGravity();
 	    draw();
 
 	    animationFrameId = requestAnimationFrame(loop);
@@ -106,10 +137,7 @@ const TetrisGame = () => {
 	//Init Loop
 	animationFrameId = requestAnimationFrame(loop);
 
-	return (() => {
-	    cancelAnimationFrame(animationFrameId);
-	    clearInterval(gravityInterval);
-	});
+	return cancelAnimationFrame(animationFrameId);
     }, [playing, gameOver]);
 
     //HTML description of game
