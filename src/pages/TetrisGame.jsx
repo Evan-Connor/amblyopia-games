@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import useTheme from "../utils/useTheme";
 
 /** Credit
  *
@@ -8,6 +9,17 @@ import React, { useEffect, useRef, useState } from "react";
 
 const TetrisGame = () => {
 
+    const canvasRef = useRef(null);
+    const theme = useTheme();
+
+    //TODO: make dynamic block size
+    const blockSize = 50;
+    const N_ROWS = 20;
+    const N_COLS = 10;
+
+    const WIDTH = window.innerWidth * 0.8;
+    const HEIGHT = window.innerHeight * 0.6;
+    
     const PIECES = [
 	{
 	    indices: [
@@ -94,7 +106,7 @@ const TetrisGame = () => {
     }
 
     //Setup intervals for Model-View updates
-    const setRepeatingAction = (action, delay) => {
+    const useActionRegularly = (action, delay) => {
 	const copyAction = useRef();
 
 	//keep copy up-to-date
@@ -109,18 +121,16 @@ const TetrisGame = () => {
 	}, [delay]);
     };
 
-    const N_ROWS = 20;
-    const N_COLS = 10;
+    
     const tick_delay = 500; //ms
 
-    //lambda just makes it lazy evaluate, doesn't change semantic meaning
-    const [board, setBoard] = useState( () => getEmptyBoard());
-    const [piece, setPiece] = useState();
-    const [pos, setPos] = useState();
-    const [view, setView] = useState();
+    //Auxillary getter
+    const getEmptyBoard = () => {
+	return Array.from(Array(N_ROWS), () => Array(N_COLS).fill(0));
+    }
 
     //Place falling object on Board -> View
-    placeOnView = (board, piece, pos) => {
+    const placeOnView = (board, piece, pos) => {
 	let nextBoard = board;
 
 	piece.indices.forEach( (point) => {
@@ -131,7 +141,7 @@ const TetrisGame = () => {
 	    if (x < 0 || x >= N_COLS || y < 0 || y >= N_ROWS) {return;}
 
 	    //Slice is shallow, second slice needed to modify separately
-	    tmp = nextBoard.slice();
+	    const tmp = nextBoard.slice();
 	    tmp[y] = nextBoard[y].slice();
 	    tmp[y][x] = 1;
 	    nextBoard = tmp;
@@ -140,13 +150,15 @@ const TetrisGame = () => {
 	return nextBoard;
     };
 
-    //Auxillary getter
-    getEmptyBoard = () => {
-	return Array.from(Array(N_ROWS), () => {Array(N_COLS).fill(0);});
-    }
+    //lambda just makes it lazy evaluate, doesn't change semantic meaning
+    const [board, setBoard] = useState(getEmptyBoard());
+    const [piece, setPiece] = useState(getRandomPiece());
+    const [pos, setPos] = useState({x: 0, y: 0});
+    const [view, setView] = useState( () => placeOnView(board, piece, pos) );
+    const [score, setScore] = useState(0);
 
     //Auxillary getter
-    getCopyBoard = (board) => {
+    const getCopyBoard = (board) => {
 	return board.map( (row) => {row.slice();});
     }
     
@@ -178,6 +190,7 @@ const TetrisGame = () => {
 	for (let y = 0; y < N_ROWS; y++) {
 	    //Every cell in row is filled, remove
 	    if (nextBoard.every( (id) => id === 1)) {
+		setScore(score + 1000);
 		rmRow(y);
 	    }
 	}
@@ -189,7 +202,7 @@ const TetrisGame = () => {
     }, [board]);
 
     //Model: check if proposed position for dropped piece is valid
-    validPos = (pos, piece) => {
+    const validPos = (pos, piece) => {
 	return piece.indices.every( (point) => {
 	    const x = point.x + pos.x;
 	    const y = point.y + pos.y;
@@ -202,7 +215,7 @@ const TetrisGame = () => {
     };
 
     //Model: move piece down if possible
-    movePos = (x, y) => {
+    const movePos = (x, y) => {
 	const nextPos = {x: x + pos.x, y: y + pos.y};
 
 	if (!validPos(nextPos, piece)) {return false;}
@@ -211,7 +224,7 @@ const TetrisGame = () => {
     };
 
     //Model: rotate piece CW 90 degrees
-    rotatePiece = () => {
+    const rotatePiece = () => {
 	//TODO: allow both CW and CCW rotations
 	const xOff = Math.floor(piece.width / 2);
 	const yOff = Math.floor(piece.height / 2);
@@ -222,7 +235,7 @@ const TetrisGame = () => {
 
 	//NOTE: this should probably swap width/height (ref doesn't)
 	const rotatedShape = {
-	    shape: rotatedIndices,
+	    indices: rotatedIndices,
 	    width: piece.width,
 	    height: piece.height
 	};
@@ -233,7 +246,7 @@ const TetrisGame = () => {
     };
 
     //Update Model: apply movement
-    setRepeatingAction( () => {
+    useActionRegularly( () => {
 	//move down 1, place shape if not
 	if(!movePos(0, 1)) {
 	    //Place shape into board
@@ -274,6 +287,35 @@ const TetrisGame = () => {
 
 
     //TODO: display via `view` array
+
+    //Draw when view gets updated
+    useEffect(() => {
+	const canvas = canvasRef.current;
+	const ctx = canvas.getContext("2d");
+	let animationFrameId;
+
+	ctx.fillStyle = theme == "dark" ? "#16171d" : "#f4f1f1";
+	ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+	//TODO: make falling block different color
+	const fillCell = (x, y) => {
+	    ctx.fillStyle = "#ff0000"; //TODO: move into separate file
+	    ctx.fillRect(x * blockSize, y * blockSize, blockSize, blockSize);
+	}
+
+	for (let y = 0; y < N_ROWS; y++) {
+	    for (let x = 0; x < N_COLS; x++) {
+		if (view[y][x] === 0) {continue;}
+		fillCell(x, y);
+	    }
+	}
+    }, [view]);
+
+    return (
+	<div>
+	    <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} />
+	</div>
+    );
 };
 
 export default TetrisGame;

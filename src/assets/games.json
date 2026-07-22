@@ -13,6 +13,13 @@
             "desc": "Find right shape combinations",
             "uri": "/findshape",
             "glasses_required": true
+        },
+        {
+            "title": "TETRIS",
+            "icon": "/shape-screenshot.png", 
+            "desc": "Tetris",
+            "uri": "/tetris",
+            "glasses_required": false
         }
     ]
 }
